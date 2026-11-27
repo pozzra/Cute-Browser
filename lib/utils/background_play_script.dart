@@ -229,13 +229,17 @@ const String backgroundPlayScript = r"""
   ['visibilitychange', 'webkitvisibilitychange', 'blur', 'focusout', 'pagehide', 'pageshow',
    'freeze', 'resume'].forEach(name => {
     window.addEventListener(name, (e) => {
+      // We run first (capture on window). Stop the page (e.g. YouTube) from
+      // reacting to backgrounding + pausing media. We re-apply + resume ourselves.
+      if (e && typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
       applyMocks();
       startKeepAlive();
       if (!userPaused) sync();
     }, true);
   });
-  // Some engines fire visibilitychange on document, not window.
-  document.addEventListener('visibilitychange', () => { applyMocks(); startKeepAlive(); if (!userPaused) sync(); }, true);
+  // Some engines fire visibilitychange on document, not window. Capture on
+  // window still runs first; only re-apply mocks here (don't double sync).
+  document.addEventListener('visibilitychange', () => { applyMocks(); startKeepAlive(); }, true);
 
   // -------------------------------------------------------------------------
   // 4. MediaSession wiring (same on APK + IPA)
