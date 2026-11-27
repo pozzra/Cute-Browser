@@ -20,8 +20,21 @@ class NotificationService {
     const AndroidInitializationSettings initializationSettingsAndroid =
         AndroidInitializationSettings('@mipmap/ic_launcher');
 
-    const InitializationSettings initializationSettings =
-        InitializationSettings(android: initializationSettingsAndroid);
+    // iOS parity: initialize Darwin (iOS) too so media notifications work the
+    // same on Android (APK) and iPhone (IPA).
+    const DarwinInitializationSettings initializationSettingsIOS =
+        DarwinInitializationSettings(
+      requestAlertPermission: true,
+      requestBadgePermission: true,
+      requestSoundPermission: false, // media notifications are silent
+      defaultPresentAlert: true,
+      defaultPresentSound: false,
+    );
+
+    const InitializationSettings initializationSettings = InitializationSettings(
+      android: initializationSettingsAndroid,
+      iOS: initializationSettingsIOS,
+    );
 
     await _notificationsPlugin.initialize(
       settings: initializationSettings,
@@ -65,6 +78,11 @@ class NotificationService {
 
     await androidPlugin?.createNotificationChannel(updateChannel);
     await androidPlugin?.createNotificationChannel(mediaChannel);
+
+    // iOS permission (mirrors Android POST_NOTIFICATIONS).
+    final iosPlugin = _notificationsPlugin
+        .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
+    await iosPlugin?.requestPermissions(alert: true, badge: true, sound: false);
   }
 
   static Future<void> showMediaNotification({
@@ -88,8 +106,17 @@ class NotificationService {
           category: AndroidNotificationCategory.transport,
         );
 
+    // iOS: ongoing media uses the system Now Playing center; post a silent
+    // notification as well so behavior matches Android.
+    const DarwinNotificationDetails iosDetails = DarwinNotificationDetails(
+      presentAlert: true,
+      presentSound: false,
+      presentBadge: false,
+    );
+
     const NotificationDetails notificationDetails = NotificationDetails(
       android: androidDetails,
+      iOS: iosDetails,
     );
 
     await _notificationsPlugin.show(

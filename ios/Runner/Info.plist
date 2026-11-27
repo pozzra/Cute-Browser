@@ -50,6 +50,14 @@
 		<key>NSAllowsArbitraryLoads</key>
 		<true/>
 	</dict>
+	<!-- Background Play parity with Android: keep audio running in background. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+		<string>fetch</string>
+	</array>
+	<key>UIApplicationExitsOnSuspend</key>
+	<false/>
 	<key>NSCameraUsageDescription</key>
 	<string>This app needs camera access to allow you to take photos and videos on websites.</string>
 	<key>NSMicrophoneUsageDescription</key>

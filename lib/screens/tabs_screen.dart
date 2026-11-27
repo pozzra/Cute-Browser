@@ -137,7 +137,6 @@ class TabsScreen extends StatelessWidget {
                                 ),
                               ),
                             ),
-                          ),
                         ],
                       ),
                       Positioned(

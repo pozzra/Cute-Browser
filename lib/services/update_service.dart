@@ -9,8 +9,10 @@ import 'notification_service.dart';
 import 'download_service.dart';
 
 class UpdateService {
+  // Repo that publishes the app (GitHub Actions builds APK + IPA on every push
+  // to main). App auto-update reads the latest GitHub Release from here.
   static const String _githubReleaseUrl =
-      "https://api.github.com/repos/kun-amra/cute_browser/releases/latest";
+      "https://api.github.com/repos/pozzra/Cute-Browser/releases/latest";
 
   static Future<void> checkAndPromptUpdate(BuildContext context, {bool silent = false}) async {
     try {
@@ -73,15 +75,34 @@ class UpdateService {
   }
 
   static bool _isNewerVersion(String current, String latest) {
-    List<int> currentParts = current.split('.').map(int.parse).toList();
-    List<int> latestParts = latest.split('.').map(int.parse).toList();
+    List<int> currentParts = _versionParts(current);
+    List<int> latestParts = _versionParts(latest);
 
-    for (var i = 0; i < latestParts.length; i++) {
+    final len = latestParts.length > currentParts.length
+        ? latestParts.length
+        : currentParts.length;
+    for (var i = 0; i < len; i++) {
+      int l = i < latestParts.length ? latestParts[i] : 0;
       int c = i < currentParts.length ? currentParts[i] : 0;
-      if (latestParts[i] > c) return true;
-      if (latestParts[i] < c) return false;
+      if (l > c) return true;
+      if (l < c) return false;
     }
     return false;
+  }
+
+  /// Parses "2.1.0+3", "v2.1.0", "2.1.0-beta" into [2, 1, 0] safely.
+  static List<int> _versionParts(String raw) {
+    final cleaned = raw
+        .replaceAll(RegExp(r'^v', caseSensitive: false), '')
+        .split('+')
+        .first
+        .split('-')
+        .first
+        .trim();
+    return cleaned.split('.').map((p) {
+      final m = RegExp(r'\d+').firstMatch(p);
+      return m != null ? int.parse(m.group(0)!) : 0;
+    }).toList();
   }
 
   static void _showUpdateDialog(

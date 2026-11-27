@@ -244,7 +244,7 @@ class CuteMenuOverlay extends StatelessWidget {
               child: Switch(
                 value: value,
                 onChanged: onChanged,
-                activeColor: CuteColors.primary,
+                activeThumbColor: CuteColors.primary,
               ),
             ),
           ],

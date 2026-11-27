@@ -56,8 +56,13 @@ class BrowserTab {
     // Allow inline media playback on iOS via creation params (the old
     // setAllowsInlineMediaPlayback() method no longer exists in this version).
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      // iOS parity with Android's `setMediaPlaybackRequiresUserGesture(false)`:
+      // allow inline playback AND autoplay/resume without a user gesture.
       controller = WebViewController.fromPlatformCreationParams(
-        WebKitWebViewControllerCreationParams(allowsInlineMediaPlayback: true),
+        WebKitWebViewControllerCreationParams(
+          allowsInlineMediaPlayback: true,
+          mediaTypesRequiringUserAction: const <PlaybackMediaTypes>{},
+        ),
       );
     } else {
       controller = WebViewController();
@@ -247,11 +252,13 @@ class BrowserTab {
   }
 
   void resumeMedia() {
-    if (!isPlaying) return;
+    // Always re-sync: `isPlaying` may already be false because the OS paused
+    // media just before we got the lifecycle callback. The injected script
+    // re-checks `userPaused`, so a user-paused video stays paused.
     if (shouldEnableBackgroundPlay != null && shouldEnableBackgroundPlay!()) {
-      controller.runJavaScript(
-        "if(typeof syncAllVideos === 'function') syncAllVideos();",
-      );
+      controller.runJavaScript("""
+        try { if (typeof window.syncAllVideos === 'function') window.syncAllVideos(); } catch (e) {}
+      """);
     }
   }
 
@@ -951,15 +958,20 @@ class BrowserProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> requestNotificationPermission() async {
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      PermissionStatus status = await Permission.notification.status;
-      if (!status.isGranted) {
-        status = await Permission.notification.request();
-      }
+    // Same flow on Android (POST_NOTIFICATIONS) and iOS (UNUserNotificationCenter).
+    if (kIsWeb) { return; }
+    if (defaultTargetPlatform != TargetPlatform.android &&
+        defaultTargetPlatform != TargetPlatform.iOS) {
+      return;
+    }
 
-      if (status.isGranted && _isBackgroundPlayEnabled) {
-        await _enableBackgroundMode();
-      }
+    PermissionStatus status = await Permission.notification.status;
+    if (!status.isGranted) {
+      status = await Permission.notification.request();
+    }
+
+    if (status.isGranted && _isBackgroundPlayEnabled) {
+      await _enableBackgroundMode();
     }
   }
 
@@ -973,8 +985,8 @@ class BrowserProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (!_isBackgroundPlayEnabled) return;
 
     if (event['type'] == 'status') {
-      bool playing = event['playing'] as bool;
-      String title = event['title'] as String? ?? "Video";
+      bool playing = event['playing'] is bool ? event['playing'] as bool : false;
+      String title = event['title'] is String ? event['title'] as String : "Video";
 
       if (playing != _isCurrentlyPlaying || title != _lastMediaTitle) {
         _isCurrentlyPlaying = playing;

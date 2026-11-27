@@ -27,8 +27,10 @@ final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Initialize background service configurations if on Android/iOS
-  if (!kIsWeb && (defaultTargetPlatform == TargetPlatform.android)) {
+  // Initialize background service configurations if on Android/iOS.
+  // Background PLAY works identically on both; only the Android foreground
+  // service differs (iOS relies on the `audio` background mode + audio session).
+  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
     const androidConfig = FlutterBackgroundAndroidConfig(
       notificationTitle: "Cute Browser",
       notificationText: "Background Play Service Active",
@@ -36,6 +38,12 @@ void main() async {
       notificationIcon: AndroidResource(name: 'ic_launcher', defType: 'mipmap'),
     );
     await FlutterBackground.initialize(androidConfig: androidConfig);
+  }
+
+  if (!kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS)) {
+    // Notification + media session parity across APK and IPA.
     await NotificationService.init();
     DownloadService.init();
     await AiService.init();

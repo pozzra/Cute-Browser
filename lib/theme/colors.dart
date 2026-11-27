@@ -35,4 +35,11 @@ class CuteColors {
   // --- Error Palette ---
   static const Color errorRed = Color(0xFFFF5C5C);
   static const Color errorRedDark = Color(0xFFD32F2F);
+
+  // --- Pastel Aliases (back-compat names used across screens) ---
+  static const Color pastelPink = Color(0xFFFFB7B2);  // Pastel Pink
+  static const Color softPurple = Color(0xFFE2B2F2);  // Soft Purple
+  static const Color mintGreen = Color(0xFFB2F2CC);   // Mint Green
+  static const Color lavender = Color(0xFFB19CD9);    // Lavender
+  static const Color cream = Color(0xFFFFF8F0);       // Warm Cream
 }

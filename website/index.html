@@ -27,6 +27,7 @@
     />
   </head>
   <body>
+    <div id="scroll-progress" aria-hidden="true"></div>
     <div id="menu-overlay" class="menu-overlay"></div>
     <nav class="glass-nav">
       <div class="logo">
@@ -96,8 +97,29 @@
       </div>
     </header>
 
+    <section class="stats-section" aria-label="Stats">
+      <div class="stats-grid">
+        <div class="stat-card glass-card scroll-reveal reveal-scale">
+          <div class="stat-number" data-count="0" data-target="100">0</div>
+          <div class="stat-label">Ad-free browsing</div>
+        </div>
+        <div class="stat-card glass-card scroll-reveal reveal-scale">
+          <div class="stat-number" data-count="0" data-target="2" data-suffix="x">0</div>
+          <div class="stat-label">Android + iOS parity</div>
+        </div>
+        <div class="stat-card glass-card scroll-reveal reveal-scale">
+          <div class="stat-number" data-count="0" data-target="24" data-suffix="/7">0</div>
+          <div class="stat-label">Background play</div>
+        </div>
+        <div class="stat-card glass-card scroll-reveal reveal-scale">
+          <div class="stat-number" data-count="0" data-target="0">0</div>
+          <div class="stat-label">Trackers</div>
+        </div>
+      </div>
+    </section>
+
     <section id="features" class="features">
-      <h2 class="section-title">Why You'll <span class="heart">♥</span> It</h2>
+      <h2 class="section-title scroll-reveal">Why You'll <span class="heart">♥</span> It</h2>
       <div class="feature-grid">
         <div class="feature-card glass-card scroll-reveal">
           <div class="icon-box">🛡️</div>
@@ -134,7 +156,7 @@
     </section>
 
     <section id="download" class="download-section">
-      <div class="download-container glass-card">
+      <div class="download-container glass-card scroll-reveal reveal-scale">
         <h2>Get Started Today</h2>
         <p>Join thousands of users surfing the cute web.</p>
         <div class="download-buttons">

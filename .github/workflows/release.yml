@@ -102,11 +102,12 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG_NAME: ${{ steps.get_version.outputs.VERSION }}
         run: |
+          set -e
+          # Create the release if it doesn't exist yet, otherwise reuse it.
           gh release create "$TAG_NAME" \
             --title "Release $TAG_NAME" \
             --notes "Automated release of $TAG_NAME" \
-            --target $GITHUB_SHA || \
-          gh release upload "$TAG_NAME" app-release.apk CuteBrowser.ipa --clobber
-          
-          # Upload assets to the release (in case it already exists but we want to update it)
+            --target "$GITHUB_SHA" || true
+
+          # Upload (and overwrite) assets for both platforms.
           gh release upload "$TAG_NAME" app-release.apk CuteBrowser.ipa --clobber
