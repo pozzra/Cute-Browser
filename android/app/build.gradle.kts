@@ -7,7 +7,10 @@ plugins {
 
 android {
     namespace = "com.example.cute_browser"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications + permission_handler_android + androidx.core
+    // require compiling against Android API 37. (targetSdk stays Flutter's 36;
+    // compileSdk is independent and backward compatible.)
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
