@@ -463,6 +463,16 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 ListTile(
                   leading: const Icon(
+                    Icons.dns_rounded,
+                    color: CuteColors.darkText,
+                  ),
+                  title: const Text("Update Server"),
+                  subtitle: const Text("My server first; GitHub fallback"),
+                  trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
+                  onTap: () => _showUpdateServerDialog(context),
+                ),
+                ListTile(
+                  leading: const Icon(
                     Icons.system_update_rounded,
                     color: CuteColors.darkText,
                   ),
@@ -474,6 +484,64 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showUpdateServerDialog(BuildContext context) async {
+    final current = await UpdateService.getUpdateServerUrl();
+    if (!context.mounted) return;
+    final controller = TextEditingController(text: current);
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+        title: const Text("Update Server 🛰️"),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              "URL of your self-hosted update server. Phones auto-update from it first, then fall back to GitHub. Leave empty for GitHub only.",
+              style: TextStyle(fontSize: 12),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              keyboardType: TextInputType.url,
+              autocorrect: false,
+              decoration: const InputDecoration(
+                hintText: "http://192.168.1.10:8080",
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await UpdateService.setUpdateServerUrl(null);
+              if (dialogContext.mounted) Navigator.pop(dialogContext);
+            },
+            child: const Text("Clear"),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text("Cancel"),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              await UpdateService.setUpdateServerUrl(controller.text);
+              if (dialogContext.mounted) Navigator.pop(dialogContext);
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text("Update server saved ✨")),
+                );
+              }
+            },
+            child: const Text("Save"),
           ),
         ],
       ),

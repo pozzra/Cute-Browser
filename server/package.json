@@ -1,0 +1,10 @@
+{
+  "name": "cute-browser-update-server",
+  "version": "1.0.0",
+  "description": "Self-hosted update server for Cute Browser (admin publishes APK/IPA; phones auto-update; serves website).",
+  "main": "server.js",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=18" },
+  "scripts": { "start": "node server.js" }
+}

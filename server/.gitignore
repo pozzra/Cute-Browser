@@ -1,0 +1,6 @@
+# runtime artifacts
+releases/
+!releases/.gitkeep
+# never commit secrets
+.env
+*.log

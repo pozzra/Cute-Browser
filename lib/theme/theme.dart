@@ -56,10 +56,10 @@ class CuteTheme {
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        iconTheme: IconThemeData(color: textColor),
+        iconTheme: IconThemeData(color: textColor, size: 20),
         titleTextStyle: GoogleFonts.nunito(
           color: textColor,
-          fontSize: 22,
+          fontSize: 18,
           fontWeight: FontWeight.w800,
           letterSpacing: -0.5,
         ),
@@ -108,9 +108,12 @@ class CuteTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: CuteColors.primary,
           foregroundColor: Colors.white,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          minimumSize: const Size(0, 36),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(14),
           ),
           elevation: 0,
         ),

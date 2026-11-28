@@ -10,7 +10,7 @@ class CustomAppBar extends StatefulWidget implements PreferredSizeWidget {
   const CustomAppBar({super.key});
 
   @override
-  Size get preferredSize => const Size.fromHeight(80);
+  Size get preferredSize => const Size.fromHeight(56);
 
   @override
   State<CustomAppBar> createState() => _CustomAppBarState();
@@ -76,13 +76,13 @@ class _CustomAppBarState extends State<CustomAppBar> {
     return SafeArea(
       bottom: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+        padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(24),
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
               decoration: BoxDecoration(
                 color: isDark ? CuteColors.surfaceDark : CuteColors.surfaceLight,
                 borderRadius: BorderRadius.circular(24),
@@ -105,13 +105,13 @@ class _CustomAppBarState extends State<CustomAppBar> {
                     onTap: goHome,
                     iconColor: browserProvider.adaptiveTextColor,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   Expanded(
                     child: Container(
-                      height: 44,
+                      height: 34,
                       decoration: BoxDecoration(
                         color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.03),
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(14),
                       ),
                       child: TextField(
                         controller: _urlController,
@@ -121,28 +121,28 @@ class _CustomAppBarState extends State<CustomAppBar> {
                         },
                         style: TextStyle(
                           color: browserProvider.adaptiveTextColor,
-                          fontSize: 15,
+                          fontSize: 13,
                           fontWeight: FontWeight.w500,
                         ),
                         decoration: InputDecoration(
                           hintText: "Search or enter URL...",
                           hintStyle: TextStyle(
                             color: isDark ? Colors.white38 : Colors.grey[500],
-                            fontSize: 14,
+                            fontSize: 12,
                           ),
                           prefixIcon: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const SizedBox(width: 12),
+                              const SizedBox(width: 8),
                               Icon(
                                 Icons.search_rounded,
                                 color: CuteColors.primary,
-                                size: 20,
+                                size: 16,
                               ),
                               if (browserProvider.isSafeBrowsingEnabled && browserProvider.currentUrl != "about:blank") ...[
-                                const SizedBox(width: 6),
+                                const SizedBox(width: 4),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                  padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
                                   decoration: BoxDecoration(
                                     color: browserProvider.isSecureSite
                                         ? Colors.blue.withValues(alpha: 0.2)
@@ -155,22 +155,25 @@ class _CustomAppBarState extends State<CustomAppBar> {
                                   ),
                                 ),
                               ],
-                              const SizedBox(width: 8),
+                              const SizedBox(width: 4),
                             ],
                           ),
                           suffixIcon: browserProvider.isLoading
                               ? const Padding(
-                                  padding: EdgeInsets.all(12),
+                                  padding: EdgeInsets.all(8),
                                   child: SizedBox(
-                                    width: 12,
-                                    height: 12,
+                                    width: 10,
+                                    height: 10,
                                     child: CircularProgressIndicator(
                                       color: CuteColors.primary,
-                                      strokeWidth: 2,
+                                      strokeWidth: 1.5,
                                     ),
                                   ),
                                 )
                               : IconButton(
+                                  iconSize: 16,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                                   icon: Icon(
                                     Icons.refresh_rounded,
                                     color: browserProvider.adaptiveTextColor.withValues(alpha: 0.6),
@@ -179,14 +182,14 @@ class _CustomAppBarState extends State<CustomAppBar> {
                                 ),
                           border: InputBorder.none,
                           contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
+                            horizontal: 10,
                             vertical: 0,
                           ),
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   _buildCircleButton(
                     icon: Icons.bookmark_border_rounded,
                     onTap: () {
@@ -214,7 +217,7 @@ class _CustomAppBarState extends State<CustomAppBar> {
     return AnimatedPress(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
           color: iconColor.withValues(alpha: 0.1),
           shape: BoxShape.circle,
@@ -222,7 +225,7 @@ class _CustomAppBarState extends State<CustomAppBar> {
         child: Icon(
           icon,
           color: iconColor,
-          size: 22,
+          size: 18,
         ),
       ),
     );

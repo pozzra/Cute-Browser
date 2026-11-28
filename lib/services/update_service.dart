@@ -4,70 +4,59 @@ import 'package:dio/dio.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:open_file/open_file.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/colors.dart';
 import 'notification_service.dart';
 import 'download_service.dart';
 
 class UpdateService {
   // Repo that publishes the app (GitHub Actions builds APK + IPA on every push
-  // to main). App auto-update reads the latest GitHub Release from here.
+  // to main). Used as a FALLBACK update source.
   static const String _githubReleaseUrl =
       "https://api.github.com/repos/pozzra/Cute-Browser/releases/latest";
 
+  /// SharedPreferences key holding the user's self-hosted update server URL,
+  /// e.g. `http://192.168.1.10:8080`. Empty/null => GitHub-only.
+  static const String updateServerUrlPrefKey = "updateServerUrl";
+
+  /// Self-hosted server app endpoints (see `server/server.js`).
+  static const String serverLatestPath = "/api/updates/latest";
+
+  static final Dio _dio = Dio(BaseOptions(
+    // Bound every update check so a slow network can NEVER stall app/page open.
+    connectTimeout: const Duration(seconds: 8),
+    receiveTimeout: const Duration(seconds: 8),
+    sendTimeout: const Duration(seconds: 8),
+    headers: const {"User-Agent": "Flutter-Cute-Browser"},
+  ));
+
+  /// "My server first, GitHub fallback."
   static Future<void> checkAndPromptUpdate(BuildContext context, {bool silent = false}) async {
     try {
-      // Bound the update check so a slow network can NEVER stall app/page open.
-      final dio = Dio(BaseOptions(
-        connectTimeout: const Duration(seconds: 8),
-        receiveTimeout: const Duration(seconds: 8),
-        sendTimeout: const Duration(seconds: 8),
-      ));
-      // Added User-Agent for GitHub API
-      final response = await dio.get(
-        _githubReleaseUrl,
-        options: Options(headers: {"User-Agent": "Flutter-Cute-Browser"}),
-      );
+      final latest = await _fetchLatestRelease();
 
-      if (response.statusCode == 200) {
-        final data = response.data;
-        final latestTag = data['tag_name'] as String;
-        final latestVersion = latestTag.replaceAll('v', '');
-        final releaseNotes = data['body'] as String? ?? "New version available! ✨";
-        final assets = data['assets'] as List<dynamic>;
+      if (latest == null) {
+        debugPrint("No update info available.");
+        return;
+      }
 
-        // Find the right download URL for the current platform
-        String? downloadUrl;
-        if (defaultTargetPlatform == TargetPlatform.android) {
-          downloadUrl = assets
-              .firstWhere(
-                (a) => (a['name'] as String).endsWith('.apk'),
-                orElse: () => null,
-              )?['browser_download_url'];
-        } else if (defaultTargetPlatform == TargetPlatform.iOS) {
-           downloadUrl = assets
-              .firstWhere(
-                (a) => (a['name'] as String).endsWith('.ipa'),
-                orElse: () => null,
-              )?['browser_download_url'];
-        }
+      final downloadUrl = _downloadUrlForPlatform(latest);
+      if (downloadUrl == null) {
+        debugPrint("No compatible update asset found for this platform.");
+        return;
+      }
 
-        if (downloadUrl == null) {
-          debugPrint("No compatible update asset found for this platform.");
-          return;
-        }
+      final packageInfo = await PackageInfo.fromPlatform();
+      final currentVersion = packageInfo.version;
 
-        final packageInfo = await PackageInfo.fromPlatform();
-        final currentVersion = packageInfo.version;
+      if (!context.mounted) return;
 
-        if (!context.mounted) return;
-
-        if (_isNewerVersion(currentVersion, latestVersion)) {
-          _showUpdateDialog(context, latestVersion, downloadUrl, releaseNotes);
-        } else if (!silent) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text("You are on the latest version! ✨")),
-          );
-        }
+      if (_isNewerVersion(currentVersion, latest.version)) {
+        _showUpdateDialog(context, latest.version, downloadUrl, latest.notes);
+      } else if (!silent) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("You are on the latest version! ✨")),
+        );
       }
     } catch (e) {
       debugPrint("Update check failed: $e");
@@ -77,6 +66,98 @@ class UpdateService {
         );
       }
     }
+  }
+
+  /// Reads the user's self-hosted update server URL (empty => GitHub only).
+  static Future<String> getUpdateServerUrl() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return (prefs.getString(updateServerUrlPrefKey) ?? "").trim();
+    } catch (_) {
+      return "";
+    }
+  }
+
+  /// Persist (or clear) the self-hosted update server URL.
+  static Future<void> setUpdateServerUrl(String? url) async {
+    final prefs = await SharedPreferences.getInstance();
+    final v = (url ?? "").trim();
+    if (v.isEmpty) {
+      await prefs.remove(updateServerUrlPrefKey);
+    } else {
+      // normalize: strip trailing slash
+      await prefs.setString(updateServerUrlPrefKey, v.replaceAll(RegExp(r'/+$'), ''));
+    }
+  }
+
+  /// Tries my server first, then GitHub Releases. Returns null if neither works.
+  static Future<_LatestRelease?> _fetchLatestRelease() async {
+    // 1) Self-hosted server.
+    final serverUrl = await getUpdateServerUrl();
+    if (serverUrl.isNotEmpty) {
+      try {
+        final res = await _dio.get("$serverUrl$serverLatestPath");
+        final parsed = _parseRelease(res.data);
+        if (parsed != null) return parsed;
+      } catch (e) {
+        debugPrint("Update server check failed ($serverUrl): $e — falling back to GitHub");
+      }
+    }
+
+    // 2) GitHub Releases fallback.
+    try {
+      final res = await _dio.get(_githubReleaseUrl);
+      return _parseRelease(res.data);
+    } catch (e) {
+      debugPrint("GitHub update check failed: $e");
+      return null;
+    }
+  }
+
+  /// Normalizes BOTH my-server format AND GitHub Releases format.
+  static _LatestRelease? _parseRelease(dynamic data) {
+    if (data == null) return null;
+    if (data is! Map) return null;
+
+    String version = '';
+    if (data['version'] != null) {
+      version = data['version'].toString();
+    } else if (data['tag_name'] != null) {
+      version = data['tag_name'].toString();
+    }
+    version = version.replaceAll(RegExp(r'^v', caseSensitive: false), '').trim();
+    if (version.isEmpty) return null;
+
+    final notes = (data['notes'] ?? data['body'] ?? "New version available! ✨").toString();
+
+    String? androidUrl = data['androidUrl']?.toString();
+    String? iosUrl = data['iosUrl']?.toString();
+
+    // GitHub-style assets list (also produced by my server).
+    final assets = data['assets'];
+    if (assets is List) {
+      for (final a in assets) {
+        if (a is! Map) continue;
+        final name = (a['name'] ?? '').toString().toLowerCase();
+        final dl = (a['browser_download_url'] ?? a['url'] ?? '').toString();
+        if (dl.isEmpty) continue;
+        if (name.endsWith('.apk')) androidUrl ??= dl;
+        if (name.endsWith('.ipa')) iosUrl ??= dl;
+      }
+    }
+
+    return _LatestRelease(
+      version: version,
+      notes: notes,
+      androidUrl: androidUrl,
+      iosUrl: iosUrl,
+    );
+  }
+
+  static String? _downloadUrlForPlatform(_LatestRelease r) {
+    if (defaultTargetPlatform == TargetPlatform.android) return r.androidUrl;
+    if (defaultTargetPlatform == TargetPlatform.iOS) return r.iosUrl;
+    return r.androidUrl ?? r.iosUrl;
   }
 
   static bool _isNewerVersion(String current, String latest) {
@@ -177,7 +258,9 @@ class UpdateService {
 
     final tempDir =
         await getExternalStorageDirectory() ?? await getTemporaryDirectory();
-    final savePath = "${tempDir.path}/cute_browser_v$version.apk";
+    // Keep the correct artifact type (APK on Android, IPA on iOS) for parity.
+    final ext = url.toLowerCase().endsWith('.ipa') ? 'ipa' : 'apk';
+    final savePath = "${tempDir.path}/cute_browser_v$version.$ext";
 
     if (!context.mounted) return;
 
@@ -275,4 +358,19 @@ class UpdateService {
       }
     }
   }
+}
+
+/// Normalized latest-release info from my server OR GitHub Releases.
+class _LatestRelease {
+  final String version;
+  final String notes;
+  final String? androidUrl;
+  final String? iosUrl;
+
+  const _LatestRelease({
+    required this.version,
+    required this.notes,
+    this.androidUrl,
+    this.iosUrl,
+  });
 }
