@@ -22,10 +22,14 @@ class NotificationService {
 
     // iOS parity: initialize Darwin (iOS) too so media notifications work the
     // same on Android (APK) and iPhone (IPA).
+    // NOTE: do NOT request permission here. Requesting permission suspends
+    // `initialize()` until the user answers the system prompt, which would
+    // block app start / page open. We request permission separately, in a
+    // fire-and-forget way, AFTER init completes.
     const DarwinInitializationSettings initializationSettingsIOS =
         DarwinInitializationSettings(
-      requestAlertPermission: true,
-      requestBadgePermission: true,
+      requestAlertPermission: false,
+      requestBadgePermission: false,
       requestSoundPermission: false, // media notifications are silent
       defaultPresentAlert: true,
       defaultPresentSound: false,
@@ -80,9 +84,20 @@ class NotificationService {
     await androidPlugin?.createNotificationChannel(mediaChannel);
 
     // iOS permission (mirrors Android POST_NOTIFICATIONS).
+    // Fire-and-forget: never block `init()` / app start / page open on the
+    // user answering the system permission dialog.
     final iosPlugin = _notificationsPlugin
         .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
-    await iosPlugin?.requestPermissions(alert: true, badge: true, sound: false);
+    unawaited(iosPlugin?.requestPermissions(alert: true, badge: true, sound: false));
+  }
+
+  /// Requests notification permission without blocking. Safe to call anytime.
+  static Future<void> requestPermissionsNonBlocking() async {
+    try {
+      final iosPlugin = _notificationsPlugin
+          .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
+      await iosPlugin?.requestPermissions(alert: true, badge: true, sound: false);
+    } catch (_) {}
   }
 
   static Future<void> showMediaNotification({

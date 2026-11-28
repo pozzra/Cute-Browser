@@ -16,7 +16,12 @@ class UpdateService {
 
   static Future<void> checkAndPromptUpdate(BuildContext context, {bool silent = false}) async {
     try {
-      final dio = Dio();
+      // Bound the update check so a slow network can NEVER stall app/page open.
+      final dio = Dio(BaseOptions(
+        connectTimeout: const Duration(seconds: 8),
+        receiveTimeout: const Duration(seconds: 8),
+        sendTimeout: const Duration(seconds: 8),
+      ));
       // Added User-Agent for GitHub API
       final response = await dio.get(
         _githubReleaseUrl,

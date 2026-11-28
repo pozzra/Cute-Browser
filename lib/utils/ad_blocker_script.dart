@@ -104,6 +104,8 @@ const String adBlockerScript = r"""
         if (el.tagName === 'VIDEO' || el.tagName === 'AUDIO') return;
         if (el.id === 'movie_player' || el.classList.contains('html5-video-player')) return;
         if (el.closest && el.closest('#movie_player video, video, audio')) return;
+        // Skip work if already hidden (avoids mutation churn / style recalcs).
+        if (el.style.display === 'none' && el.style.visibility === 'hidden') return;
         el.style.setProperty('display', 'none', 'important');
         el.style.setProperty('visibility', 'hidden', 'important');
       });
@@ -279,10 +281,22 @@ const String adBlockerScript = r"""
   // ---------------------------------------------------------------------------
   // 4. Wiring
   // ---------------------------------------------------------------------------
+  // Throttled scan for high-frequency events (timeupdate can fire ~15x/sec).
+  var scanScheduled = false;
+  function scheduleScan() {
+    if (scanScheduled) return;
+    scanScheduled = true;
+    var run = function() { scanScheduled = false; scanYouTubeAds(); };
+    if (window.requestAnimationFrame) window.requestAnimationFrame(run);
+    else setTimeout(run, 100);
+  }
+
   function attachVideoListeners(video) {
     if (!video || video.__cuteAdListenerAttached) return;
     video.__cuteAdListenerAttached = true;
-    ['timeupdate', 'loadedmetadata', 'durationchange', 'playing', 'seeking', 'waiting']
+    // 'timeupdate' is hot; throttle it. Lifecycle events scan directly.
+    video.addEventListener('timeupdate', scheduleScan);
+    ['loadedmetadata', 'durationchange', 'playing', 'seeking', 'waiting']
       .forEach(function(ev) { video.addEventListener(ev, scanYouTubeAds); });
     video.addEventListener('ended', function() { restoreFromAd(video); });
     video.addEventListener('error', function() { recoverFromError(video); });
@@ -303,28 +317,34 @@ const String adBlockerScript = r"""
     scanYouTubeAds();
   }
 
+  // Debounced + throttled full scan so a mutation storm can't starve clicks.
+  var scanAllTimer = null;
+  var scanAllLast = 0;
+  function scheduleScanAll() {
+    var now = Date.now();
+    var wait = Math.max(0, 250 - (now - scanAllLast));
+    if (scanAllTimer) clearTimeout(scanAllTimer);
+    scanAllTimer = setTimeout(function() { scanAllLast = Date.now(); scanAll(); }, wait);
+  }
+
   window.__cuteAdBlockerScan = scanAll;
   window.cuteSkipYouTubeAds = scanYouTubeAds;
 
   // Initial run.
   scanAll();
 
-  // MutationObserver (debounced) for dynamic YouTube pages.
+  // MutationObserver (debounced + throttled) for dynamic YouTube pages.
   if (window.MutationObserver && document.body) {
-    var pending = null;
-    var observer = new MutationObserver(function() {
-      if (pending) clearTimeout(pending);
-      pending = setTimeout(scanAll, 150);
-    });
+    var observer = new MutationObserver(scheduleScanAll);
     observer.observe(document.body, { childList: true, subtree: true, attributes: false });
   }
 
   // Safety interval (YouTube SPA navigation + ads re-rendering).
-  setInterval(scanAll, 1000);
+  setInterval(scanAll, 2500);
 
   // YouTube SPA navigation re-scan.
-  window.addEventListener('yt-navigate-finish', scanAll, true);
-  window.addEventListener('yt-page-data-updated', scanAll, true);
-  window.addEventListener('popstate', scanAll, true);
+  window.addEventListener('yt-navigate-finish', scheduleScanAll, true);
+  window.addEventListener('yt-page-data-updated', scheduleScanAll, true);
+  window.addEventListener('popstate', scheduleScanAll, true);
 })();
 """;

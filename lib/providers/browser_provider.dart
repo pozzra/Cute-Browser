@@ -198,6 +198,8 @@ class BrowserTab {
   }
 
   void loadUrl(String url) {
+    url = url.trim();
+    if (url.isEmpty) { return; }
     isLoading = true;
     isHomePage = false;
     onStateChanged();
