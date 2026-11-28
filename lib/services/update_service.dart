@@ -91,6 +91,11 @@ class UpdateService {
   }
 
   /// Tries my server first, then GitHub Releases. Returns null if neither works.
+  ///
+  /// Crucially, a source only "wins" if it has a DOWNLOADABLE asset for THIS
+  /// platform. A my-server response with no APK/IPA (or no platform URL) does
+  /// NOT block the GitHub fallback — previously it returned early and users
+  /// silently got no update.
   static Future<_LatestRelease?> _fetchLatestRelease() async {
     // 1) Self-hosted server.
     final serverUrl = await getUpdateServerUrl();
@@ -98,7 +103,10 @@ class UpdateService {
       try {
         final res = await _dio.get("$serverUrl$serverLatestPath");
         final parsed = _parseRelease(res.data);
-        if (parsed != null) return parsed;
+        if (parsed != null && _downloadUrlForPlatform(parsed) != null) {
+          return parsed;
+        }
+        debugPrint("Update server reachable but no $_platformName asset; falling back to GitHub");
       } catch (e) {
         debugPrint("Update server check failed ($serverUrl): $e — falling back to GitHub");
       }
@@ -107,12 +115,18 @@ class UpdateService {
     // 2) GitHub Releases fallback.
     try {
       final res = await _dio.get(_githubReleaseUrl);
-      return _parseRelease(res.data);
+      final parsed = _parseRelease(res.data);
+      if (parsed != null && _downloadUrlForPlatform(parsed) != null) return parsed;
+      // Still return whatever we got (caller re-checks asset); nothing else to try.
+      return parsed;
     } catch (e) {
       debugPrint("GitHub update check failed: $e");
       return null;
     }
   }
+
+  static String get _platformName =>
+      defaultTargetPlatform == TargetPlatform.iOS ? "iOS/IPA" : "Android/APK";
 
   /// Normalizes BOTH my-server format AND GitHub Releases format.
   static _LatestRelease? _parseRelease(dynamic data) {
