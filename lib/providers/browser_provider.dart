@@ -198,23 +198,20 @@ class BrowserTab {
   }
 
   void loadUrl(String url) {
-    url = url.trim();
-    if (url.isEmpty) { return; }
+    final raw = url.trim();
+    if (raw.isEmpty) { return; }
+
+    // Normalize FIRST so clicking/typing a URL like "youtube", "youtube.com",
+    // "www.youtube.com" or "https://www.youtube.com" always opens YouTube
+    // instead of being turned into a web search or ignored.
+    final target = normalizeUrl(raw);
+
     isLoading = true;
     isHomePage = false;
     onStateChanged();
-    // Simple heuristic: if it contains space or no dots (and not localhost), it's a search.
-    // Also check if it starts with http/https.
-    if (!url.startsWith('http')) {
-      if (url.contains(' ') || (!url.contains('.') && url != 'localhost')) {
-        url = 'https://www.google.com/search?q=${Uri.encodeComponent(url)}';
-      } else {
-        url = 'https://$url';
-      }
-    }
 
     // Google Login Fix: Use Desktop UA and spoof X-Requested-With for Google login
-    final bool isGoogleLogin = url.contains("accounts.google.com");
+    final bool isGoogleLogin = target.contains("accounts.google.com");
     final headers = <String, String>{};
 
     if (isGoogleLogin) {
@@ -223,7 +220,66 @@ class BrowserTab {
       controller.setUserAgent(desktopUserAgent);
     }
 
-    controller.loadRequest(Uri.parse(url), headers: headers);
+    controller.loadRequest(Uri.parse(target), headers: headers);
+  }
+
+  // ---- URL normalization ----------------------------------------------------
+  static final RegExp _schemeRegex = RegExp(r'^[a-zA-Z][a-zA-Z0-9+.\-]*://');
+  static final RegExp _specialSchemeRegex =
+      RegExp(r'^(about|data|mailto|tel|javascript|file|blob|view-source):', caseSensitive: false);
+  static final RegExp _whitespaceRegex = RegExp(r'\s');
+  static final RegExp _ipv4Regex = RegExp(r'^\d{1,3}(\.\d{1,3}){3}(:\d+)?');
+
+  /// Bare names that should go to a canonical site instead of a web search.
+  static const Map<String, String> _knownSites = {
+    'youtube': 'www.youtube.com',
+    'yt': 'www.youtube.com',
+    'youtube.com': 'www.youtube.com',
+    'google': 'www.google.com',
+    'gmail': 'mail.google.com',
+    'gmail.com': 'mail.google.com',
+    'facebook': 'www.facebook.com',
+    'fb': 'www.facebook.com',
+    'instagram': 'www.instagram.com',
+    'twitter': 'www.twitter.com',
+    'x': 'x.com',
+    'github': 'www.github.com',
+    'wikipedia': 'www.wikipedia.org',
+  };
+
+  /// Turns user input into a fully-qualified URL the WebView can load,
+  /// defaulting to a Google search for non-URL input. Never throws.
+  static String normalizeUrl(String input) {
+    var s = input.trim();
+    if (s.isEmpty) return 'about:blank';
+
+    // Strip wrapping quotes/angle brackets people often paste.
+    s = s.replaceAll(RegExp(r'^[<"\u0027]+'), '').replaceAll(RegExp(r'[>"\u0027]+$'), '').trim();
+    if (s.isEmpty) return 'about:blank';
+
+    // Already a full URL.
+    if (_schemeRegex.hasMatch(s)) return s;
+    // about:, data:, mailto:, tel:, etc.
+    if (_specialSchemeRegex.hasMatch(s)) return s;
+
+    final hasSpace = _whitespaceRegex.hasMatch(s);
+    final lower = s.toLowerCase();
+    final localhost = lower == 'localhost' || lower.startsWith('localhost:');
+    final ipv4 = _ipv4Regex.hasMatch(s);
+    // host-like: no spaces + contains a dot in the host part (domain.tld[/...]).
+    final hostPart = s.split('/').first.split('?').first.split('#').first;
+    final hostLike = !hasSpace && (hostPart.contains('.') || localhost || ipv4);
+
+    if (!hasSpace) {
+      // known bare name -> canonical site (so "youtube" opens YouTube, not a search)
+      final known = _knownSites[lower];
+      if (known != null) return 'https://$known';
+      // bare hostname (e.g. youtube.com, example.org, localhost:3000)
+      if (hostLike) return 'https://$s';
+    }
+
+    // Otherwise treat as a web search.
+    return 'https://www.google.com/search?q=${Uri.encodeComponent(s)}';
   }
 
   void updateWebViewSettings({String? initialUrl}) {
