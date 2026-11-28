@@ -19,7 +19,7 @@ class CuteMenuOverlay extends StatelessWidget {
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
           decoration: BoxDecoration(
             color: isDark ? CuteColors.surfaceDark : CuteColors.surfaceLight,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
@@ -105,10 +105,10 @@ class CuteMenuOverlay extends StatelessWidget {
 
               // --- Action Bar ---
               Container(
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
                   color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.03),
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(18),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -184,22 +184,22 @@ class CuteMenuOverlay extends StatelessWidget {
       child: AnimatedPress(
         onTap: () => provider.updateThemeMode(mode),
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10),
+          padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
             color: isSelected ? CuteColors.primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(14),
             boxShadow: isSelected
                 ? [BoxShadow(color: CuteColors.primary.withValues(alpha: 0.4), blurRadius: 8, offset: const Offset(0, 2))]
                 : [],
           ),
           child: Column(
             children: [
-              Icon(icon, size: 20, color: isSelected ? Colors.white : provider.adaptiveTextColor),
+              Icon(icon, size: 16, color: isSelected ? Colors.white : provider.adaptiveTextColor),
               const SizedBox(height: 4),
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 11,
                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                   color: isSelected ? Colors.white : provider.adaptiveTextColor,
                 ),
@@ -214,12 +214,12 @@ class CuteMenuOverlay extends StatelessWidget {
   Widget _buildToggleItem(BuildContext context, String label, IconData icon, bool value, Function(bool) onChanged) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: theme.brightness == Brightness.dark ? Colors.white.withValues(alpha: 0.03) : Colors.black.withValues(alpha: 0.02),
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: theme.brightness == Brightness.dark ? Colors.white10 : Colors.black12,
             width: 1,
@@ -227,13 +227,13 @@ class CuteMenuOverlay extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(icon, size: 22, color: CuteColors.primary),
-            const SizedBox(width: 16),
+            Icon(icon, size: 18, color: CuteColors.primary),
+            const SizedBox(width: 12),
             Expanded(
               child: Text(
                 label,
                 style: TextStyle(
-                  fontSize: 15,
+                  fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: theme.textTheme.bodyLarge?.color,
                 ),
@@ -275,20 +275,20 @@ class _ActionButton extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 48,
-            height: 48,
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
               color: color.withValues(alpha: 0.15),
               shape: BoxShape.circle,
               border: Border.all(color: color.withValues(alpha: 0.3), width: 1),
             ),
-            child: Icon(icon, color: color, size: 24),
+            child: Icon(icon, color: color, size: 18),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           Text(
             label,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 10,
               fontWeight: FontWeight.w600,
               color: Theme.of(context).textTheme.bodySmall?.color,
             ),

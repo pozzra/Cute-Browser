@@ -19,7 +19,7 @@ class BottomControls extends StatelessWidget {
 
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -36,10 +36,10 @@ class BottomControls extends StatelessWidget {
                     child: BackdropFilter(
                       filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                         decoration: BoxDecoration(
                           color: isDark ? CuteColors.surfaceDark : CuteColors.surfaceLight,
-                          borderRadius: BorderRadius.circular(32),
+                          borderRadius: BorderRadius.circular(24),
                           border: Border.all(
                             color: isDark ? CuteColors.glassBorderDark : CuteColors.glassBorderLight,
                             width: 1.5,
@@ -59,31 +59,31 @@ class BottomControls extends StatelessWidget {
                               onTap: browserProvider.previousVideo,
                               icon: Icons.skip_previous_rounded,
                               glowColor: CuteColors.secondary,
-                              size: 44,
+                              size: 36,
                             ),
-                            const SizedBox(width: 24),
+                            const SizedBox(width: 14),
                             _PlaybackButton(
                               onTap: browserProvider.togglePlay,
                               icon: (browserProvider.isCurrentlyPlaying || browserProvider.currentTab.isPlaying)
                                   ? Icons.pause_rounded
                                   : Icons.play_arrow_rounded,
                               glowColor: CuteColors.primary,
-                              size: 56,
-                              iconSize: 32,
+                              size: 44,
+                              iconSize: 24,
                             ),
-                            const SizedBox(width: 24),
+                            const SizedBox(width: 14),
                             _PlaybackButton(
                               onTap: browserProvider.nextVideo,
                               icon: Icons.skip_next_rounded,
                               glowColor: CuteColors.tertiary,
-                              size: 44,
+                              size: 36,
                             ),
-                            const SizedBox(width: 24),
+                            const SizedBox(width: 14),
                             _PlaybackButton(
                               onTap: browserProvider.togglePiP,
                               icon: Icons.picture_in_picture_rounded,
                               glowColor: CuteColors.highlight,
-                              size: 44,
+                              size: 36,
                             ),
                           ],
                         ),
@@ -100,10 +100,10 @@ class BottomControls extends StatelessWidget {
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                   decoration: BoxDecoration(
                     color: isDark ? CuteColors.surfaceDark : CuteColors.surfaceLight,
-                    borderRadius: BorderRadius.circular(32),
+                    borderRadius: BorderRadius.circular(24),
                     border: Border.all(
                       color: isDark ? CuteColors.glassBorderDark : CuteColors.glassBorderLight,
                       width: 1.5,
@@ -139,7 +139,7 @@ class BottomControls extends StatelessWidget {
                           );
                         },
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
                       Selector<BrowserProvider, Color>(
                         selector: (_, p) => p.themeColor,
                         builder: (context, themeColor, _) {
@@ -152,7 +152,7 @@ class BottomControls extends StatelessWidget {
                           );
                         },
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
                       _SmoothActionButton(
                         onTap: () {
                           Navigator.push(context, MaterialPageRoute(builder: (_) => TabsScreen()));
@@ -196,7 +196,7 @@ class _PlaybackButton extends StatelessWidget {
     required this.icon,
     required this.glowColor,
     required this.size,
-    this.iconSize = 24,
+    this.iconSize = 18,
   });
 
   @override
@@ -245,12 +245,12 @@ class _SmoothActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget iconWidget = Icon(icon, color: color, size: isFab ? 28 : 24);
+    Widget iconWidget = Icon(icon, color: color, size: isFab ? 22 : 18);
 
     if (isFab) {
       iconWidget = Container(
-        width: 48,
-        height: 48,
+        width: 40,
+        height: 40,
         decoration: BoxDecoration(
           color: fabColor,
           shape: BoxShape.circle,
@@ -269,7 +269,7 @@ class _SmoothActionButton extends StatelessWidget {
     return AnimatedPress(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(6),
         child: iconWidget,
       ),
     );
